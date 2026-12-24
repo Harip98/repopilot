@@ -3,6 +3,7 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from psycopg.conninfo import make_conninfo
 from pydantic import SecretStr
@@ -45,6 +46,8 @@ class Settings(BaseSettings):
     redis_url: str = "redis://127.0.0.1:6380/0"
     sandbox_url: str = "http://127.0.0.1:8090"
     sandbox_token: SecretStr = SecretStr("dev-sandbox-token-change-me")  # matches compose default
+    llm_provider: Literal["openai_compatible", "anthropic", "claude_code"] = "openai_compatible"
+    anthropic_api_key: SecretStr = SecretStr("")
     llm_base_url: str = "https://api.openai.com/v1"  # any OpenAI-compatible API, incl. Ollama /v1
     llm_api_key: SecretStr = SecretStr("")
     llm_model: str = "gpt-4.1-mini"

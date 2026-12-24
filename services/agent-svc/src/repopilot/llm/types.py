@@ -3,9 +3,15 @@
 from pydantic import BaseModel, Field
 
 
+class ProviderError(RuntimeError):
+    """Provider transport or protocol failure (not a tool execution failure)."""
+
+
 class Usage(BaseModel):
     prompt_tokens: int = 0
     completion_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 class ToolCall(BaseModel):
@@ -17,6 +23,7 @@ class ToolCall(BaseModel):
 class AssistantMessage(BaseModel):
     content: str | None = None
     tool_calls: list[ToolCall] = Field(default_factory=list)
+    claude_content: list[dict] | None = None
 
     def to_dict(self) -> dict:
         """The message as it goes back into the conversation history."""
@@ -30,6 +37,8 @@ class AssistantMessage(BaseModel):
                 }
                 for c in self.tool_calls
             ]
+        if self.claude_content is not None:
+            msg["claude_content"] = self.claude_content
         return msg
 
 

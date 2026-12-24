@@ -6,6 +6,8 @@ import httpx
 from openai import NOT_GIVEN, AsyncOpenAI
 
 from repopilot.config import get_settings
+from repopilot.llm.anthropic import AnthropicChat
+from repopilot.llm.claude_code import ClaudeCodeChat
 from repopilot.llm.types import AssistantMessage, ChatResult, ToolCall, ToolSpec, Usage
 
 
@@ -41,7 +43,7 @@ class OpenAICompatChat:
     ) -> ChatResult:
         resp = await self._client.chat.completions.create(
             model=self.model,
-            messages=messages,
+            messages=[{k: v for k, v in m.items() if k != "claude_content"} for m in messages],
             temperature=0,
             max_tokens=max_tokens,
             tools=[t.to_openai() for t in tools] if tools else NOT_GIVEN,
@@ -63,8 +65,12 @@ class OpenAICompatChat:
         )
 
 
-def get_chat_model(model: str | None = None) -> OpenAICompatChat:
+def get_chat_model(model: str | None = None) -> ChatModel:
     s = get_settings()
+    if s.llm_provider == "claude_code":
+        return ClaudeCodeChat(model or s.llm_model, s.llm_timeout_s)
+    if s.llm_provider == "anthropic":
+        return AnthropicChat(s.anthropic_api_key.get_secret_value(), model or s.llm_model, s.llm_timeout_s)
     return OpenAICompatChat(
         s.llm_base_url, s.llm_api_key.get_secret_value(), model or s.llm_model, s.llm_timeout_s
     )

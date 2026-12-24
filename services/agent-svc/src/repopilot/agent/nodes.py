@@ -13,7 +13,7 @@ from repopilot.agent.deps import RunDeps
 from repopilot.agent.pr import PRError
 from repopilot.agent.prompts import issue_message, system_prompt
 from repopilot.agent.state import Approval, Plan, RunState, TestReport, budget_exceeded
-from repopilot.llm.types import ToolCall, cost_usd
+from repopilot.llm.types import ProviderError, ToolCall, cost_usd
 from repopilot.sandbox_client import SandboxError
 from repopilot.tools.gitstatus import changed_paths
 from repopilot.tools.policy import ToolPolicy
@@ -79,7 +79,7 @@ async def llm(state: RunState, runtime: Runtime[RunDeps]) -> dict:
                 [c.name for c in result.message.tool_calls],
                 result.message.content,
             )
-    except openai.APIError as exc:  # the client already retried; the run cannot continue
+    except (openai.APIError, ProviderError) as exc:  # the client already retried; the run cannot continue
         await deps.recorder.event(state.run_id, "llm", "error", {"error": str(exc)[:1000]})
         return {"failure_reason": f"llm_error: {type(exc).__name__}", "route": "fail"}
     reply = result.message
@@ -103,6 +103,9 @@ async def llm(state: RunState, runtime: Runtime[RunDeps]) -> dict:
         "reply",
         {
             "phase": state.phase,
+            "provider": type(deps.llm).__name__,
+            "cache_read_tokens": result.usage.cache_read_tokens,
+            "cache_write_tokens": result.usage.cache_write_tokens,
             "tool_calls": [c.name for c in reply.tool_calls],
             "content": (reply.content or "")[:1000],
             "finish_reason": result.finish_reason,

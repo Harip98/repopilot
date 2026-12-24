@@ -28,7 +28,7 @@ commercial coding agents. It is to show:
   - Results reported unedited, including the weak ones.
 - **Built with.** Python (LangGraph, FastAPI), Go, TypeScript (Next.js), PostgreSQL, Redis,
   Docker and OpenTelemetry.
-- **Runs on** any OpenAI-compatible model, hosted or local through Ollama.
+- **Runs on** OpenAI-compatible models (including Ollama), with opt-in native Anthropic and experimental local Claude Code adapters. [Provider setup and evaluation](docs/providers.md).
 
 ## See it work: one real run
 
@@ -113,7 +113,7 @@ testing. The test split was frozen before it was run, then run once per model.
 harness errors, 0 attempts to modify protected files and 0 edits to existing tests. The limit
 is the model: a 7B model on a 4 GB laptop GPU often emits malformed tool calls, or runs out of
 budget while exploring. When it did produce a validated fix, the hidden tests confirmed it 10
-times out of 13. Trying a hosted model is a configuration change, not a code change.
+times out of 13. Hosted Claude and Claude Code are available as opt-in evaluation arms; no new model scores have been measured.
 
 The numbers are kept exactly as measured, at git `5179422`. A later audit fixed a bug in the
 tool gate that cost some of those runs a step, so a re-run will be reported as a new row, not in

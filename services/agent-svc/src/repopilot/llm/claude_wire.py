@@ -1,4 +1,5 @@
 """Translate checkpointed chat histories to Anthropic Messages API content blocks."""
+
 import json
 
 
@@ -32,8 +33,16 @@ def messages_payload(history: list[dict]) -> tuple[str, list[dict]]:
             ident, name = pending.pop(0)
             if m.get("tool_call_id", ident) != ident or m.get("tool_name", name) != name:
                 raise ClaudeProtocolError("tool result does not match preceding call")
-            add("user", [{"type": "tool_result", "tool_use_id": ident,
-                          "content": m["content"] or "(empty result)"}])
+            add(
+                "user",
+                [
+                    {
+                        "type": "tool_result",
+                        "tool_use_id": ident,
+                        "content": m["content"] or "(empty result)",
+                    }
+                ],
+            )
             continue
         if pending:
             raise ClaudeProtocolError("missing tool results")
@@ -50,7 +59,9 @@ def messages_payload(history: list[dict]) -> tuple[str, list[dict]]:
                 fn = call["function"]
                 args = fn["arguments"]
                 args = json.loads(args) if isinstance(args, str) else args
-                blocks.append({"type": "tool_use", "id": call["id"], "name": fn["name"], "input": args})
+                blocks.append(
+                    {"type": "tool_use", "id": call["id"], "name": fn["name"], "input": args}
+                )
         if role == "assistant":
             pending = [(b["id"], b["name"]) for b in blocks if b["type"] == "tool_use"]
         add(role, blocks)
@@ -71,21 +82,44 @@ def decode_response(response: dict) -> tuple[str, list[dict], list[dict], str, d
     calls = []
     for b in blocks:
         if b["type"] == "tool_use":
-            if not isinstance(b["input"], dict) or not isinstance(b["id"], str) or not isinstance(b["name"], str):
+            if (
+                not isinstance(b["input"], dict)
+                or not isinstance(b["id"], str)
+                or not isinstance(b["name"], str)
+            ):
                 raise ClaudeProtocolError("invalid Claude tool call")
-            calls.append({"id": b["id"], "type": "function",
-                          "function": {"name": b["name"], "arguments": json.dumps(b["input"], allow_nan=False)}})
+            calls.append(
+                {
+                    "id": b["id"],
+                    "type": "function",
+                    "function": {
+                        "name": b["name"],
+                        "arguments": json.dumps(b["input"], allow_nan=False),
+                    },
+                }
+            )
         elif b["type"] not in ("text", "thinking", "redacted_thinking"):
             raise ClaudeProtocolError("unexpected Claude response block")
     if len({c["id"] for c in calls}) != len(calls) or bool(calls) != (reason == "tool_use"):
         raise ClaudeProtocolError("inconsistent Claude tool calls")
     usage = response["usage"]
-    counts = {k: usage.get(k, 0) for k in ("input_tokens", "output_tokens", "cache_read_input_tokens",
-                                          "cache_creation_input_tokens")}
+    counts = {
+        k: usage.get(k, 0)
+        for k in (
+            "input_tokens",
+            "output_tokens",
+            "cache_read_input_tokens",
+            "cache_creation_input_tokens",
+        )
+    }
     if any(type(v) is not int or v < 0 for v in counts.values()):
         raise ClaudeProtocolError("invalid Claude token usage")
     return text, calls, blocks, reason, counts
 
 
 def input_total(counts: dict) -> int:
-    return counts["input_tokens"] + counts["cache_read_input_tokens"] + counts["cache_creation_input_tokens"]
+    return (
+        counts["input_tokens"]
+        + counts["cache_read_input_tokens"]
+        + counts["cache_creation_input_tokens"]
+    )

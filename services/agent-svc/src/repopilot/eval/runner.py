@@ -30,7 +30,16 @@ RunTask = Callable[[Task, str], Awaitable[BenchOutcome]]
 # Failures of the endpoint or the sandbox, not of the model.
 INFRA_FAILURES = ("llm_error", "sandbox_error")
 # Meta fields a resumed eval must share with the run that started it.
-CONFIG_KEYS = ("model", "provider", "endpoint", "git_sha", "budget", "split", "task_hash")
+CONFIG_KEYS = (
+    "model",
+    "provider",
+    "endpoint",
+    "git_sha",
+    "budget",
+    "split",
+    "task_hash",
+    "code_index",
+)
 
 
 class EvalConfigMismatch(RuntimeError):
@@ -307,7 +316,15 @@ def tasks_hash(tasks: list[Task]) -> str:
 
 
 def eval_meta(
-    name: str, model: str, base_url: str, tasks: list[Task], budget: dict, *, split: str, provider: str = "openai_compatible"
+    name: str,
+    model: str,
+    base_url: str,
+    tasks: list[Task],
+    budget: dict,
+    *,
+    split: str,
+    provider: str = "openai_compatible",
+    code_index: bool = False,
 ) -> dict:
     def git_sha() -> str:
         proc = subprocess.run(
@@ -322,6 +339,7 @@ def eval_meta(
     return {
         "model": model,
         "provider": provider,
+        "code_index": code_index,
         "endpoint": base_url,
         "split": split,
         "tasks": len(tasks),

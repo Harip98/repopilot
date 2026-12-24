@@ -47,7 +47,7 @@ def main():
     for path in args.reports:
         ids, rows = read(path)
         meta = json.loads(path.with_suffix(".meta.json").read_text())
-        fingerprint = tuple(meta.get(k) for k in ("split", "task_hash", "budget", "git_sha"))
+        fingerprint = tuple(meta.get(k) for k in ("split", "task_hash", "budget", "git_sha", "code_index"))
         if expected is None:
             expected = ids
         if ids != expected:
@@ -56,7 +56,7 @@ def main():
         results[str(path)] = {"model": meta.get("model"), "provider": meta.get("provider", "legacy"),
                               **summarize(rows)}
     if len(set(fingerprints)) != 1 or any(v is None for v in fingerprints[0]):
-        parser.error("Split, task hash, budget and git SHA must match; rerun baseline on the same code")
+        parser.error("Split, task hash, budget, code index and git SHA must match; rerun baseline on the same code")
     print(json.dumps(results, indent=2))
 
 

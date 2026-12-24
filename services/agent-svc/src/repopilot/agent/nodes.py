@@ -79,7 +79,10 @@ async def llm(state: RunState, runtime: Runtime[RunDeps]) -> dict:
                 [c.name for c in result.message.tool_calls],
                 result.message.content,
             )
-    except (openai.APIError, ProviderError) as exc:  # the client already retried; the run cannot continue
+    except (
+        openai.APIError,
+        ProviderError,
+    ) as exc:  # the client already retried; the run cannot continue
         await deps.recorder.event(state.run_id, "llm", "error", {"error": str(exc)[:1000]})
         return {"failure_reason": f"llm_error: {type(exc).__name__}", "route": "fail"}
     reply = result.message

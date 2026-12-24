@@ -509,10 +509,20 @@ def eval_run(
                     )
 
                 meta = eval_meta(
-                    name, model_name, settings.llm_base_url if settings.llm_provider == "openai_compatible"
-                    else ("local-claude-code-cli" if settings.llm_provider == "claude_code"
-                          else "https://api.anthropic.com/v1/messages"), tasks, budget.model_dump(),
-                    split=split, provider=settings.llm_provider
+                    name,
+                    model_name,
+                    settings.llm_base_url
+                    if settings.llm_provider == "openai_compatible"
+                    else (
+                        "local-claude-code-cli"
+                        if settings.llm_provider == "claude_code"
+                        else "https://api.anthropic.com/v1/messages"
+                    ),
+                    tasks,
+                    budget.model_dump(),
+                    split=split,
+                    provider=settings.llm_provider,
+                    code_index=code_index,
                 )
                 try:
                     results = await run_eval(

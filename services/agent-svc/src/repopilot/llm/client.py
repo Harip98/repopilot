@@ -70,7 +70,9 @@ def get_chat_model(model: str | None = None) -> ChatModel:
     if s.llm_provider == "claude_code":
         return ClaudeCodeChat(model or s.llm_model, s.llm_timeout_s)
     if s.llm_provider == "anthropic":
-        return AnthropicChat(s.anthropic_api_key.get_secret_value(), model or s.llm_model, s.llm_timeout_s)
+        return AnthropicChat(
+            s.anthropic_api_key.get_secret_value(), model or s.llm_model, s.llm_timeout_s
+        )
     return OpenAICompatChat(
         s.llm_base_url, s.llm_api_key.get_secret_value(), model or s.llm_model, s.llm_timeout_s
     )
